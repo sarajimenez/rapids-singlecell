@@ -5,13 +5,13 @@ full-covariance GMM fits across candidate ``k`` values, adjacent-``k``
 Fowlkes-Mallows stability, best-``k`` via the stability peak) without
 adopting its class-based, PyTorch-Lightning-backed API.
 
-The GMM fits reuse the private, CUDA-backed primitives in
-:mod:`rapids_singlecell.squidpy_gpu._gmm` (added for
-:func:`~rapids_singlecell.gr.calculate_niche_cellcharter`) because AutoK's
-best-model-per-``k`` selection needs the fitted parameters and per-fit
-negative log-likelihood, not just labels. :func:`~rapids_singlecell.squidpy_gpu._gmm.gmm_fit_predict`
-only returns labels, so it is not reused directly here; see the accompanying
-issue for the proposal to grow that module's public surface instead.
+The GMM fits reuse the private, CUDA-backed primitives in :mod:`._gmm`
+(added for :func:`~rapids_singlecell.gr.calculate_niche_cellcharter`)
+because AutoK's best-model-per-``k`` selection needs the fitted parameters
+and per-fit negative log-likelihood, not just labels.
+:func:`~rapids_singlecell.squidpy_gpu._gmm.gmm_fit_predict` only returns
+labels, so it is not reused directly here; see the accompanying issue for
+the proposal to grow that module's public surface instead.
 """
 
 from __future__ import annotations
@@ -28,8 +28,7 @@ from scipy.signal import find_peaks
 from sklearn.metrics import mean_absolute_percentage_error
 
 from rapids_singlecell._utils._random import RNGLike, SeedLike, _seed_from_rng
-
-from ._utils import _choose_representation
+from rapids_singlecell.tools._utils import _choose_representation
 
 if TYPE_CHECKING:
     from anndata import AnnData
@@ -142,7 +141,8 @@ class _ClusterAutoKGMM:
 
     def fit(self, X: Any) -> _ClusterAutoKGMM:
         import cupy as cp
-        from rapids_singlecell.squidpy_gpu import _gmm
+
+        from . import _gmm
 
         X_gpu = cp.ascontiguousarray(cp.asarray(X, dtype=cp.float32))
         self._weights, self._means, self._covariances = _gmm._initialize_parameters(
@@ -191,7 +191,8 @@ class _ClusterAutoKGMM:
 
     def predict(self, X: Any) -> Any:
         import cupy as cp
-        from rapids_singlecell.squidpy_gpu import _gmm
+
+        from . import _gmm
 
         X_gpu = cp.ascontiguousarray(cp.asarray(X, dtype=cp.float32))
         responsibilities, _ = self._responsibilities(X_gpu, _gmm)
@@ -331,6 +332,11 @@ def cluster_autok(
     PyTorch-Lightning-backed API: there is no persistent estimator object and
     no ``predict`` for a different ``k`` without calling this function again.
 
+    Lives alongside :func:`~rapids_singlecell.gr.calculate_niche_cellcharter`
+    rather than in `tl` because it shares that function's private GMM
+    dependency (:mod:`~rapids_singlecell.squidpy_gpu._gmm`) and CellCharter
+    provenance; the two are commonly used back-to-back on a niche embedding.
+
     Parameters
     ----------
         adata
@@ -407,7 +413,7 @@ def cluster_autok(
         >>> import rapids_singlecell as rsc
         >>> from scanpy.datasets import pbmc68k_reduced
         >>> adata = pbmc68k_reduced()  # doctest: +SKIP
-        >>> rsc.tl.cluster_autok(adata, use_rep="X_pca", n_clusters=(2, 10))  # doctest: +SKIP
+        >>> rsc.gr.cluster_autok(adata, use_rep="X_pca", n_clusters=(2, 10))  # doctest: +SKIP
         >>> adata.obs["cluster_autok"]  # doctest: +SKIP
         >>> meta = adata.uns["cluster_autok"]  # doctest: +SKIP
     """

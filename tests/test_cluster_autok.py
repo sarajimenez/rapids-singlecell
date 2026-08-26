@@ -6,7 +6,7 @@ from scanpy.datasets import pbmc68k_reduced
 from sklearn.metrics import fowlkes_mallows_score
 
 import rapids_singlecell as rsc
-from rapids_singlecell.tools._cluster_autok import (
+from rapids_singlecell.squidpy_gpu._cluster_autok import (
     _expand_n_clusters,
     _fowlkes_mallows_gpu,
     _mirror_stability,
@@ -72,7 +72,7 @@ def test_cluster_autok_writes_obs_and_uns_schema():
     adata = ad.AnnData(X=np.zeros((X.shape[0], 1), dtype=np.float32))
     adata.obsm["X_cellcharter"] = X
 
-    result = rsc.tl.cluster_autok(
+    result = rsc.gr.cluster_autok(
         adata,
         use_rep="X_cellcharter",
         n_clusters=(2, 4),
@@ -114,7 +114,7 @@ def test_cluster_autok_copy_returns_new_object():
     adata = ad.AnnData(X=np.zeros((X.shape[0], 1), dtype=np.float32))
     adata.obsm["X_cellcharter"] = X
 
-    out = rsc.tl.cluster_autok(
+    out = rsc.gr.cluster_autok(
         adata,
         n_clusters=(2, 3),
         max_runs=2,
@@ -134,7 +134,7 @@ def test_cluster_autok_rejects_bad_init():
     adata = ad.AnnData(X=np.zeros((10, 1), dtype=np.float32))
     adata.obsm["X_cellcharter"] = np.zeros((10, 2), dtype=np.float32)
     with pytest.raises(ValueError, match="init must be"):
-        rsc.tl.cluster_autok(adata, init="not_a_real_init")
+        rsc.gr.cluster_autok(adata, init="not_a_real_init")
 
 
 def test_cluster_autok_missing_rep_raises():
@@ -142,13 +142,13 @@ def test_cluster_autok_missing_rep_raises():
 
     adata = ad.AnnData(X=np.zeros((10, 3), dtype=np.float32))
     with pytest.raises(ValueError, match="Did not find"):
-        rsc.tl.cluster_autok(adata, use_rep="X_cellcharter", n_clusters=(2, 4))
+        rsc.gr.cluster_autok(adata, use_rep="X_cellcharter", n_clusters=(2, 4))
 
 
 def test_cluster_autok_on_real_dataset_pca():
     """End-to-end smoke test on a real, non-blob AnnData (unlike the synthetic tests above)."""
     adata = pbmc68k_reduced()
-    rsc.tl.cluster_autok(
+    rsc.gr.cluster_autok(
         adata,
         use_rep="X_pca",
         n_clusters=(2, 6),

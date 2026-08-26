@@ -96,7 +96,6 @@ Other than `tools`, preprocessing steps usually don’t return an easily interpr
 
     tl.louvain
     tl.leiden
-    tl.cluster_autok
 ```
 
 ### Gene scores, Cell cycle
